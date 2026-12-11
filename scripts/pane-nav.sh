@@ -640,8 +640,8 @@ keys_install() {
 	local back forward clear key action index=0
 	key_remove_own || return 1
 	back=$(read_key_config @pane_nav_back_key H) || return 1
-	forward=$(read_key_config @pane_nav_forward_key F) || return 1
-	clear=$(read_key_config @pane_nav_clear_key M-h) || return 1
+	forward=$(read_key_config @pane_nav_forward_key J) || return 1
+	clear=$(read_key_config @pane_nav_clear_key C-t) || return 1
 
 	# Resolve duplicates together so no action wins merely because it was installed first.
 	for key in "$back" "$forward" "$clear"; do
@@ -739,8 +739,8 @@ cmd_doctor() {
 		status=1
 	fi
 	back=$(read_key_config @pane_nav_back_key H) || return 1
-	forward=$(read_key_config @pane_nav_forward_key F) || return 1
-	clear=$(read_key_config @pane_nav_clear_key M-h) || return 1
+	forward=$(read_key_config @pane_nav_forward_key J) || return 1
+	clear=$(read_key_config @pane_nav_clear_key C-t) || return 1
 	doctor_key_binding back "$back" back "$back" "$forward" "$clear" || status=1
 	doctor_key_binding forward "$forward" forward "$back" "$forward" "$clear" || status=1
 	doctor_key_binding clear "$clear" clear "$back" "$forward" "$clear" || status=1

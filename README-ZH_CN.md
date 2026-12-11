@@ -28,8 +28,8 @@ set -g focus-events on
 | 操作 | 默认快捷键 | 配置项 |
 | --- | --- | --- |
 | 后退 | `prefix` + `H` | `@pane_nav_back_key` |
-| 前进 | `prefix` + `F` | `@pane_nav_forward_key` |
-| 清除当前 client 历史 | `prefix` + `M-h` | `@pane_nav_clear_key` |
+| 前进 | `prefix` + `J` | `@pane_nav_forward_key` |
+| 清除当前 client 历史 | `prefix` + `C-t` | `@pane_nav_clear_key` |
 | 每个 client 的历史上限 | `100` | `@pane_nav_history_limit` |
 
 请在加载插件前设置配置项。值为 `off` 时禁用对应快捷键。历史上限必须为
@@ -41,22 +41,20 @@ set -g focus-events on
 ```tmux
 set -g @pane_nav_history_limit 200
 set -g @pane_nav_back_key H
-set -g @pane_nav_forward_key F
-set -g @pane_nav_clear_key M-h
+set -g @pane_nav_forward_key J
+set -g @pane_nav_clear_key C-t
 ```
 
-如果终端无法发送 Meta/Alt+h，可将清除键改为其他按键，或用
-`set -g @pane_nav_clear_key off` 禁用清除快捷键。
+`C-t` 表示 Ctrl+t，清除操作会先要求确认。若与其他 prefix 快捷键冲突，可
+更换按键，或用 `set -g @pane_nav_clear_key off` 禁用清除快捷键。
 
-`M-h` 表示 Meta/Alt+h，能否传给 tmux 取决于终端和操作系统。请在实际终端
-按 `prefix`、再按 `M-h`，确认清除提示出现后取消提示；自动化 tmux 测试无法
-替代这一步。若提示未出现，可将 `@pane_nav_clear_key` 改为终端能发送的键。
+请在实际终端按 `prefix`、再按 `C-t`，确认清除提示出现后取消提示。
 
 插件不占用 `prefix` + `R`；该键仍由 `tmux-agent-state` 用于 Overview 返回。
 
 ## 历史行为
 
-若访问顺序为 `A → B → C`，H 将游标移到 B，但保留 C；F 可再次前进。从 B
+若访问顺序为 `A → B → C`，H 将游标移到 B，但保留 C；J 可再次前进。从 B
 导航到 D 后，历史变为 `A → B → D`。同一 pane ID 可以重复出现。
 
 Overview 和 Pick 跳转都作为普通导航记录。例如 Overview 从 A 跳到 B 后，
@@ -64,8 +62,8 @@ Overview 和 Pick 跳转都作为普通导航记录。例如 Overview 从 A 跳�
 专用返回行为。
 
 每个 client 的历史相互独立。同一 session 的 client 可能共享 tmux active
-pane，因此执行 H/F 前，插件会先按该 client 的实际 pane 对齐游标。导航遇到
-已关闭 pane 时会清理失效记录。`prefix` + `M-h` 确认后，只把当前 client 的
+pane，因此执行 H/J 前，插件会先按该 client 的实际 pane 对齐游标。导航遇到
+已关闭 pane 时会清理失效记录。`prefix` + `C-t` 确认后，只把当前 client 的
 历史重置为当前 pane。
 
 ## 维护

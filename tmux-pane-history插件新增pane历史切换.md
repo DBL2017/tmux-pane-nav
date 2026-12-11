@@ -1,16 +1,16 @@
 # tmux-pane-nav pane 历史导航实施方案
 
-> 状态：已实施；语法、ShellCheck 和隔离 tmux 集成测试通过。真实终端 M-h 与 Agent 插件共存仍待手动验收。  
+> 状态：已实施；语法、ShellCheck 和隔离 tmux 集成测试通过。真实终端 C-t 与 Agent 插件共存仍待手动验收。
 > 目标：实现独立于 Agent 状态的 tmux pane 历史导航插件 `tmux-pane-nav`
 
 ## 1. 已确认决策
 
 - 插件作为独立 TPM 插件发布，不依赖或调用 `tmux-agent-state`。
 - 首版以 tmux 3.8 为兼容基线；不承诺 tmux 3.2。
-- 默认快捷键为 `prefix+H` 后退、`prefix+F` 前进、`prefix+M-h` 确认清除当前 client 历史。
+- 默认快捷键为 `prefix+H` 后退、`prefix+J` 前进、`prefix+C-t` 确认清除当前 client 历史。
 - `prefix+R` 保持 `tmux-agent-state` 的 Overview 一次性返回行为，不由 pane-nav 占用。Overview 从 A 跳到 B 后，历史为 `A → B`；按 H 移动游标回 A，不新增节点。
 - 历史长度通过 `@pane_nav_history_limit` 配置；未配置时为 100。配置必须为正整数，首版实现限制为 1–10000。
-- M-h 先作为默认清除键。自动化 tmux 测试不能验证终端是否将 Alt/Meta+h 传给 tmux，因此验收时还要在真实终端手动测试；若无法到达，再推荐替代键。
+- C-t 作为默认清除键；自动化 tmux 测试不能完全替代真实终端按键验收，因此仍需在实际终端确认清除提示可以正常打开。
 - `tmux-agent-state` 当前 `pick` 和 Overview 已按 pane ID 直接跳转，本次不改动该插件。
 
 ## 2. 目标与非目标
@@ -36,11 +36,11 @@
 当前序列为 `A → B → C`，游标在 C：
 
 1. H 将游标移到 B；再按 H 到 A。序列不变。
-2. F 将游标移回 B，再按一次回到 C。
+2. J 将游标移回 B，再按一次回到 C。
 3. 在 B 处通过普通导航切到 D，丢弃 C，序列变成 `A → B → D`。
 4. 从 C 手动选择旧 pane B 是新访问，序列变成 `A → B → C → B`；之后去 D 则为 `A → B → C → B → D`。
 
-只有 H/F 是游标移动。鼠标、tmux 原生切换、Pick、Overview 跳转和 Overview 的 R 返回都属于普通导航。若目标 pane 与当前游标项相同，不重复追加。
+只有 H/J 是游标移动。鼠标、tmux 原生切换、Pick、Overview 跳转和 Overview 的 R 返回都属于普通导航。若目标 pane 与当前游标项相同，不重复追加。
 
 因此 Overview 从 A 跳到 B 后，pane-nav 记录 `A → B`，H 返回 A 且保留 B 的前向记录。R 仍执行 Overview 的精确来源返回；如果按 R 从 B 返回 A，它是一次普通导航，历史会变成 `A → B → A`。
 
@@ -53,8 +53,8 @@
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
 | `@pane_nav_back_key` | `H` | 后退；`off` 可关闭 |
-| `@pane_nav_forward_key` | `F` | 前进；`off` 可关闭 |
-| `@pane_nav_clear_key` | `M-h` | 确认后清除；`off` 可关闭 |
+| `@pane_nav_forward_key` | `J` | 前进；`off` 可关闭 |
+| `@pane_nav_clear_key` | `C-t` | 确认后清除；`off` 可关闭 |
 | `@pane_nav_history_limit` | `100` | 每 client 保留的最大访问数，范围 1–10000 |
 
 配置项使用 `@pane_nav_*` 命名空间。若用户快捷键已占用，插件不覆盖；若多个动作配置成相同键，相关绑定均不安装并提示冲突。非法历史上限应明确报错，不静默回退。
@@ -82,10 +82,10 @@
 
 历史更新不能使用无序的 `run-shell -b`。记录 handler 使用串行执行，并保留 hook 传入的 pane ID；不能因为查询到 client 当前 pane 已经变化，就丢弃较早的焦点事件，否则快速 A→B→C 可能漏记 B。测试需验证事件顺序并测量同步 handler 对切换延迟的影响。Agent 插件现有异步 ack hook 保持独立。
 
-### H/F 跳转
+### H/J 跳转
 
 1. 按 client PID 查询 client，并校验 `client_created`。
-2. 如果实际 pane 与游标项不一致（例如同 session 的其他 client 改变了共享 active pane），先把实际 pane 作为一次普通导航记入历史，再执行 H/F。
+2. 如果实际 pane 与游标项不一致（例如同 session 的其他 client 改变了共享 active pane），先把实际 pane 作为一次普通导航记入历史，再执行 H/J。
 3. 找到相邻有效 pane，先写入目标游标，再通过 `switch-client -c <client_name> -t <pane_id>` 直接跳转并验证实际目标。
 4. 成功后保留游标；失败时恢复游标。pane 已关闭则删除该项并继续查找；不能把失败切换记录成成功。
 
@@ -113,23 +113,23 @@ README-ZH_CN.md
 
 1. 建立 TPM 入口、命令分发和配置读取。
 2. 实现 server option 历史存储、上限裁剪、client 名称映射、attach/detach hooks 和 setup 对账。
-3. 实现焦点记录、H/F 游标跳转、失效 pane 清理、清除确认。
+3. 实现焦点记录、H/J 游标跳转、失效 pane 清理、清除确认。
 4. 实现无覆盖快捷键安装、`doctor`、幂等 setup 和卸载。
-5. 补齐双语文档、隔离测试、tmux-agent-state 共存验证和真实终端 M-h 手动验证。
+5. 补齐双语文档、隔离测试、tmux-agent-state 共存验证和真实终端 C-t 手动验证。
 
 ## 8. 验收结果
 
 隔离测试使用独立 tmux socket，不访问用户当前 server。当前验证通过：
 
-1. 快速 A→B→C 记录顺序、H/H/F/F 游标行为、分支截断、旧 pane 再访问和已关闭 pane 清理。
+1. 快速 A→B→C 记录顺序、H/H/J/J 游标行为、分支截断、旧 pane 再访问和已关闭 pane 清理。
 2. 跨 session 跳转、多个 client 的历史隔离、同 session 共享 active pane 下的导航对齐。
 3. attach 初始化、detach 历史和名称映射清理，以及使用不同 `client_created` 模拟 PID 重用。
 4. 默认及可配置历史上限、调低配置后裁剪旧记录、非法配置诊断。
-5. H/F 键绑定、M-h 确认和取消、重复键及用户键冲突、R 绑定保留、卸载保留用户绑定。
+5. H/J 键绑定、C-t 确认和取消、重复键及用户键冲突、R 绑定保留、卸载保留用户绑定。
 6. `bash -n`、ShellCheck 和 `test/run.sh` 均通过；隔离集成测试目前报告 46 项检查通过。
 
 仍需在用户终端环境手动验收：
 
-- 按 `prefix`、`M-h` 时，真实终端/操作系统是否将按键送达 tmux。自动化测试通过 tmux `send-keys -K` 验证绑定后的确认和取消流程，不能验证物理键的传递。
+- 按 `prefix`、`C-t` 时，真实终端是否将按键送达 tmux。自动化测试通过 tmux `send-keys -K` 验证绑定后的确认和取消流程，不能验证物理按键传递。
 - 与实际 `tmux-agent-state` 共存时，执行 Overview A→B 后按 H 返回 A，并确认 R 仍执行 Overview 返回。隔离测试验证了等价的普通 pane 跳转和 R 键保留，但未启动 Agent 插件本身。
 - 在真实使用负载下观察同步 hook 对 pane 切换延迟的影响；自动化覆盖快速切换顺序，但未做延迟基准测试。

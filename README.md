@@ -29,8 +29,8 @@ the hooks, prefix-key bindings, history limit, and session settings.
 | Action | Default | Option |
 | --- | --- | --- |
 | Back | `prefix` + `H` | `@pane_nav_back_key` |
-| Forward | `prefix` + `F` | `@pane_nav_forward_key` |
-| Clear this client's history | `prefix` + `M-h` | `@pane_nav_clear_key` |
+| Forward | `prefix` + `J` | `@pane_nav_forward_key` |
+| Clear this client's history | `prefix` + `C-t` | `@pane_nav_clear_key` |
 | Maximum visits per client | `100` | `@pane_nav_history_limit` |
 
 Set options before the plugin is loaded. Use `off` to disable a key. The
@@ -43,24 +43,24 @@ Example `.tmux.conf` settings (place them before TPM's `run` line):
 ```tmux
 set -g @pane_nav_history_limit 200
 set -g @pane_nav_back_key H
-set -g @pane_nav_forward_key F
-set -g @pane_nav_clear_key M-h
+set -g @pane_nav_forward_key J
+set -g @pane_nav_clear_key C-t
 ```
 
-If your terminal does not send Meta/Alt+h, choose another key or disable the
-clear binding with `set -g @pane_nav_clear_key off`.
+`C-t` means Ctrl+t. The clear action asks for confirmation. Change the key if
+it conflicts with another prefix binding, or disable it with
+`set -g @pane_nav_clear_key off`.
 
-`M-h` is Meta/Alt+h. Its delivery depends on the terminal and OS. Verify it in
-the actual terminal by pressing `prefix`, then `M-h`; the clear confirmation
-prompt should appear. Cancel the prompt during this check. If the prompt does
-not appear, configure `@pane_nav_clear_key` to a key your terminal sends.
+Verify the clear binding in the actual terminal by pressing `prefix`, then
+`C-t`; the confirmation prompt should appear. Cancel the prompt during this
+check.
 
 The plugin does not bind `prefix` + `R`. That remains
 `tmux-agent-state`'s Overview return key.
 
 ## History behavior
 
-If visits are `A → B → C`, H moves the cursor to B without removing C; F moves
+If visits are `A → B → C`, H moves the cursor to B without removing C; J moves
 forward again. Navigating from B to D creates `A → B → D`. Pane IDs can repeat
 in the sequence.
 
@@ -69,9 +69,9 @@ Overview jump from A to B records `A → B`; H returns to A while retaining B as
 the forward entry. R continues to perform the Overview-specific return.
 
 Each client has its own history. Clients attached to the same session may
-share tmux's active pane; before H/F, the plugin aligns that client's history
+share tmux's active pane; before H/J, the plugin aligns that client's history
 to its actual pane. Closed panes are removed as navigation reaches them.
-`prefix` + `M-h` asks for confirmation, then resets only the current client's
+`prefix` + `C-t` asks for confirmation, then resets only the current client's
 history to its current pane.
 
 ## Maintenance

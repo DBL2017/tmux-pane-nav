@@ -131,8 +131,8 @@ export TMUX
 T run-shell "$ROOT/pane-nav.tmux" || exit 1
 chk setup-installs-focus-hook "$(T show-hooks -g pane-focus-in | grep -F -c 'pane-nav.sh' || :)" 1
 chk setup-binds-default-back "$(T list-keys -T prefix H 2>/dev/null | grep -F -c 'pane-nav.sh' || :)" 1
-chk setup-binds-default-forward "$(T list-keys -T prefix F 2>/dev/null | grep -F -c 'pane-nav.sh' || :)" 1
-chk setup-confirms-before-clear "$(T list-keys -T prefix M-h 2>/dev/null | grep -F -c 'confirm-before' || :)" 1
+chk setup-binds-default-forward "$(T list-keys -T prefix J 2>/dev/null | grep -F -c 'pane-nav.sh' || :)" 1
+chk setup-confirms-before-clear "$(T list-keys -T prefix C-t 2>/dev/null | grep -F -c 'confirm-before' || :)" 1
 chk setup-preserves-return-key "$(T list-keys -T prefix R | grep -F -c preserved-return || :)" 1
 "$PLUGIN" setup || exit 1
 chk setup-is-idempotent "$(T show-hooks -g pane-focus-in | grep -F -c 'pane-nav.sh' || :)" 1
@@ -240,8 +240,8 @@ chk shared-pane-focus-is-not-in-second-history \
 chk navigation-aligns-shared-pane-before-back "$(current_for_client "$NAME2")" "$F"
 chk navigation-records-shared-pane-alignment "$(history_for_pid "$PID2")" "$CREATED2|1|$E,$F,$A"
 T switch-client -c "$NAME1" -t "$B"
-# Inject keys at tmux's client layer; this cannot verify terminal/OS Meta-key delivery.
-T send-keys -K -c "$NAME1" C-b M-h &
+# Inject keys at tmux's client layer; this cannot verify physical terminal key delivery.
+T send-keys -K -c "$NAME1" C-b C-t &
 CLEAR_PROMPT=$!
 sleep 0.05
 T send-keys -K -c "$NAME1" y
@@ -257,7 +257,7 @@ wait_history "$PID1" "$CREATED1|1|$B,$E" || {
 	printf 'FAIL clear-cancel-setup: new visit was not recorded\n'
 	exit 1
 }
-T send-keys -K -c "$NAME1" C-b M-h &
+T send-keys -K -c "$NAME1" C-b C-t &
 CLEAR_PROMPT=$!
 sleep 0.05
 T send-keys -K -c "$NAME1" n
@@ -276,8 +276,8 @@ exec 4>&-
 doctor_output=$("$PLUGIN" doctor 2>&1)
 chk doctor-uses-default-history-limit "$(printf '%s\n' "$doctor_output" | grep -F -c 'history limit: 100')" 1
 chk doctor-reports-installed-back-key "$(printf '%s\n' "$doctor_output" | grep -F -c 'back key: H (installed)')" 1
-chk doctor-reports-installed-forward-key "$(printf '%s\n' "$doctor_output" | grep -F -c 'forward key: F (installed)')" 1
-chk doctor-reports-installed-clear-key "$(printf '%s\n' "$doctor_output" | grep -F -c 'clear key: M-h (installed)')" 1
+chk doctor-reports-installed-forward-key "$(printf '%s\n' "$doctor_output" | grep -F -c 'forward key: J (installed)')" 1
+chk doctor-reports-installed-clear-key "$(printf '%s\n' "$doctor_output" | grep -F -c 'clear key: C-t (installed)')" 1
 doctor_status=0
 "$PLUGIN" doctor >/dev/null || doctor_status=$?
 chk doctor-accepts-enabled-focus-events "$doctor_status" 0
